@@ -1,0 +1,6 @@
+fastapi
+pydantic
+sqlalchemy
+bcrypt
+python-jose
+pydantic_settings
