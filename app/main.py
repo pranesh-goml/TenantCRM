@@ -1,6 +1,16 @@
-def main():
-    print("Hello from tenantcrm!")
+from fastapi import FastAPI
+
+from app.api.v1.auth import router as auth_router
+from app.api.v1.organizations import router as organization_router
+from app.api.v1.workspaces import router as workspace_router
+
+app = FastAPI(title="TenantCRM API")
+
+app.include_router(auth_router)
+app.include_router(organization_router)
+app.include_router(workspace_router)
 
 
-if __name__ == "__main__":
-    main()
+@app.get("/")
+def root():
+    return {"message": "TenantCRM API"}
