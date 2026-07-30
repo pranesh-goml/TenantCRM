@@ -1,8 +1,8 @@
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.database import get_db
+from app.core.deps import get_db
 from app.models.user_model import User
 from app.schemas.workspace_schema import (
     WorkspaceCreate,
@@ -24,36 +24,37 @@ router = APIRouter(
 
 
 @router.post("/", response_model=WorkspaceResponse)
-def create(
+async def create(
     workspace_data: WorkspaceCreate,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     try:
-        return create_workspace(workspace_data, db)
+        return await create_workspace(workspace_data, db)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.get("/", response_model=List[WorkspaceResponse])
-def list_all(
+async def list_all(
     organization_id: Optional[int] = Query(None, description="Filter workspaces by organization ID"),
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    return get_workspaces(db, organization_id=organization_id)
+    return await get_workspaces(db, organization_id=organization_id)
 
 
 @router.patch("/{workspace_id}", response_model=WorkspaceResponse)
-def update(
+async def update(
     workspace_id: int,
     workspace_data: WorkspaceUpdate,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    workspace = update_workspace(workspace_id, workspace_data, db)
+    workspace = await update_workspace(workspace_id, workspace_data, db)
 
     if not workspace:
         raise HTTPException(status_code=404, detail="Workspace not found")
 
     return workspace
+

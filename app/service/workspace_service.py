@@ -1,14 +1,15 @@
 from typing import Optional
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.organization_model import Organization
 from app.models.workspace_model import Workspace
+from app.repositories.organization_repository import OrganizationRepository
+from app.repositories.workspace_repository import WorkspaceRepository
 from app.schemas.workspace_schema import WorkspaceCreate, WorkspaceUpdate
 
 
-def create_workspace(data: WorkspaceCreate, db: Session):
+async def create_workspace(data: WorkspaceCreate, db: AsyncSession):
     # Verify organization exists
-    org = db.query(Organization).filter(Organization.id == data.organization_id).first()
+    org = await OrganizationRepository.get_by_id(db, data.organization_id)
     if not org:
         raise ValueError("Organization not found")
 
@@ -18,34 +19,22 @@ def create_workspace(data: WorkspaceCreate, db: Session):
         description=data.description
     )
 
-    db.add(workspace)
-    db.commit()
-    db.refresh(workspace)
-
-    return workspace
+    return await WorkspaceRepository.create(db, workspace)
 
 
-def get_workspaces(db: Session, organization_id: Optional[int] = None):
-    query = db.query(Workspace)
-    if organization_id is not None:
-        query = query.filter(Workspace.organization_id == organization_id)
-    return query.all()
+async def get_workspaces(db: AsyncSession, organization_id: Optional[int] = None):
+    return await WorkspaceRepository.get_all(db, organization_id=organization_id)
 
 
-def get_workspace_by_id(workspace_id: int, db: Session):
-    return db.query(Workspace).filter(Workspace.id == workspace_id).first()
+async def get_workspace_by_id(workspace_id: int, db: AsyncSession):
+    return await WorkspaceRepository.get_by_id(db, workspace_id)
 
 
-def update_workspace(workspace_id: int, data: WorkspaceUpdate, db: Session):
-    workspace = get_workspace_by_id(workspace_id, db)
+async def update_workspace(workspace_id: int, data: WorkspaceUpdate, db: AsyncSession):
+    workspace = await WorkspaceRepository.get_by_id(db, workspace_id)
     if not workspace:
         return None
 
     update_data = data.model_dump(exclude_unset=True)
-    for key, value in update_data.items():
-        setattr(workspace, key, value)
+    return await WorkspaceRepository.update(db, workspace, update_data)
 
-    db.commit()
-    db.refresh(workspace)
-
-    return workspace

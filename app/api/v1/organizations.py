@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.database import get_db
+from app.core.deps import get_db
 from app.schemas.organization_schema import (
     OrganizationCreate,
     OrganizationUpdate,
@@ -24,21 +24,21 @@ router = APIRouter(
 
 
 @router.post("/", response_model=OrganizationResponse)
-def create(
+async def create(
     org: OrganizationCreate,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    return create_organization(org, db)
+    return await create_organization(org, db)
 
 
 @router.get("/{org_id}", response_model=OrganizationResponse)
-def get(
+async def get(
     org_id: int,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    organization = get_organization(org_id, db)
+    organization = await get_organization(org_id, db)
 
     if not organization:
         raise HTTPException(status_code=404, detail="Organization not found")
@@ -47,13 +47,13 @@ def get(
 
 
 @router.patch("/{org_id}", response_model=OrganizationResponse)
-def update(
+async def update(
     org_id: int,
     org: OrganizationUpdate,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    organization = update_organization(org_id, org, db)
+    organization = await update_organization(org_id, org, db)
 
     if not organization:
         raise HTTPException(status_code=404, detail="Organization not found")
@@ -62,14 +62,14 @@ def update(
 
 
 @router.delete("/{org_id}")
-def delete(
+async def delete(
     org_id: int,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    success = delete_organization(org_id, db)
+    success = await delete_organization(org_id, db)
 
     if not success:
         raise HTTPException(status_code=404, detail="Organization not found")
 
-    return {"message": "Organization deleted successfully"}
+    return {"message": "Organization deleted successfully"}
