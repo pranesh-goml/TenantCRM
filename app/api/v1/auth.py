@@ -1,8 +1,8 @@
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.database import get_db
+from app.core.deps import get_db
 from app.models.user_model import User
 from app.schemas.auth_schema import RegisterRequest, LoginRequest, TokenResponse
 from app.service.auth_service import register_user, authenticate_user
@@ -12,9 +12,9 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
 @router.post("/register")
-def register(user: RegisterRequest, db: Session = Depends(get_db)):
+async def register(user: RegisterRequest, db: AsyncSession = Depends(get_db)):
     try:
-        register_user(user, db)
+        await register_user(user, db)
         return {"message": "User registered successfully"}
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -24,7 +24,7 @@ def register(user: RegisterRequest, db: Session = Depends(get_db)):
 async def login(
     request: Request,
     credentials: Optional[LoginRequest] = None,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ):
     email = None
     password = None
@@ -55,12 +55,12 @@ async def login(
             detail="Email and password are required"
         )
 
-    db_user = authenticate_user(email, password, db)
+    db_user = await authenticate_user(email, password, db)
 
     if not db_user:
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
-    token = create_access_token(
+    token = await create_access_token(
         {
             "sub": db_user.email,
             "user_id": db_user.id,
@@ -75,10 +75,10 @@ async def login(
 
 
 @router.get("/me")
-def me(current_user: User = Depends(get_current_user)):
+async def me(current_user: User = Depends(get_current_user)):
     return {
         "id": current_user.id,
         "name": current_user.name,
         "email": current_user.email,
         "role": current_user.role,
-    }
+    }

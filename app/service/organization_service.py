@@ -1,52 +1,40 @@
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.organization_model import Organization
+from app.repositories.organization_repository import OrganizationRepository
 from app.schemas.organization_schema import (
     OrganizationCreate,
     OrganizationUpdate,
 )
 
 
-def create_organization(org: OrganizationCreate, db: Session):
+async def create_organization(org: OrganizationCreate, db: AsyncSession):
     organization = Organization(**org.model_dump())
-
-    db.add(organization)
-    db.commit()
-    db.refresh(organization)
-
-    return organization
+    return await OrganizationRepository.create(db, organization)
 
 
-def delete_organization(org_id: int, db: Session):
-    organization = get_organization(org_id, db)
+async def delete_organization(org_id: int, db: AsyncSession):
+    organization = await OrganizationRepository.get_by_id(db, org_id)
 
     if not organization:
         return False
 
-    db.delete(organization)
-    db.commit()
-
+    await OrganizationRepository.delete(db, organization)
     return True
 
 
-def get_organization(org_id: int, db: Session):
-    return db.query(Organization).filter(Organization.id == org_id).first()
+async def get_organization(org_id: int, db: AsyncSession):
+    return await OrganizationRepository.get_by_id(db, org_id)
 
 
-def update_organization(
+async def update_organization(
     org_id: int,
     org: OrganizationUpdate,
-    db: Session,
+    db: AsyncSession,
 ):
-    organization = get_organization(org_id, db)
+    organization = await OrganizationRepository.get_by_id(db, org_id)
 
     if not organization:
         return None
 
-    for key, value in org.model_dump().items():
-        setattr(organization, key, value)
-
-    db.commit()
-    db.refresh(organization)
-
-    return organization
+    return await OrganizationRepository.update(db, organization, org.model_dump())

@@ -6,3 +6,4 @@ python-jose
 pydantic_settings
 alembic
 mongoose
+asyncpg

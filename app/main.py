@@ -12,5 +12,6 @@ app.include_router(workspace_router)
 
 
 @app.get("/")
-def root():
+async def root():
     return {"message": "TenantCRM API"}
+
